@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:14.3
+    restart: always
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+      TZ: America/Mexico_City
+    container_name: bd_autobus
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+  back:
+    depends_on:
+      - db
+    build: /back
+    environment:
+      PORT: 4000
+      DB_PORT: 5432
+      DB_HOST: ${DB_HOST}
+      DB_NAME: ${DB_NAME}
+      DB_PASS: ${DB_PASS}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN}
+      JWT_KEY: ${JWT_KEY}
+      # El tiempo en las cookies se debe cambiar manualmente
+      EXPIRES_IN: ${EXPIRES_IN}
+      TOKEN_NAME: ${TOKEN_NAME}
+    ports:
+      - "4000:4000"
+    container_name: autobus_nest
+    develop:
+      watch:
+        - action: sync
+          path: ./back
+          target: /nest
+  front:
+    depends_on:
+      - back
+    build: /front
+    ports:
+      - "3000:3000"
+    container_name: autobus_front
+    environment:
+      TOKEN_NAME: ${TOKEN_NAME}
+      API_URL: ${API_URL}
+    develop:
+      watch:
+        - action: sync
+          path: ./front
+          target: /next
